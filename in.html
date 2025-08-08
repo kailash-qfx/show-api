@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Now Showing | City Code: 29790 | POS Screen Display</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0; padding: 20px;
+      background: #000;
+      color: #fff;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-weight: 700;
+      font-size: 2em;
+      color: #00eaff;
+      letter-spacing: 1.5px;
+    }
+    #movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .movie-card {
+      background: #121212;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0, 234, 255, 0.4);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 15px;
+      transition: transform 0.2s ease;
+    }
+    .movie-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 25px rgba(0, 234, 255, 0.8);
+    }
+    .movie-poster {
+      width: 100%;
+      height: 270px;
+      object-fit: cover;
+      border-bottom: 3px solid #00eaff;
+    }
+    .movie-title {
+      margin: 12px 0 8px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      text-align: center;
+      color: #00eaff;
+      min-height: 48px;
+      padding: 0 5px;
+    }
+    .showtimes {
+      font-size: 0.9rem;
+      color: #aaa;
+      text-align: center;
+      padding: 0 10px;
+      user-select: none;
+    }
+    .error-message {
+      text-align: center;
+      font-size: 1.2rem;
+      color: #ff4c4c;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Now Showing | City Code: 29790</h1>
+
+  <div id="movie-grid"></div>
+  <div id="error" class="error-message"></div>
+
+<script>
+  const apiUrl = "https://web-api.qfxcinemas.com/api/cinema/admin/now-showing-confirmed-list?city_id=29790";
+
+
+  async function loadMovies() {
+    try {
+      const res = await fetch(apiUrl);
+      const json = await res.json();
+
+      if (!json.status || !json.Records || !Array.isArray(json.Records.data)) {
+        throw new Error("Unexpected API response structure");
+      }
+
+      const movies = json.Records.data;
+      const movieGrid = document.getElementById('movieGrid');
+      movieGrid.innerHTML = '';
+
+      // Filter by allowed cine_ids
+      const filteredMovies = movies.filter(movie => {
+        return allowedCineIds.includes(Number(movie.cine_id));
+      });
+
+      if (filteredMovies.length === 0) {
+        movieGrid.innerHTML = "<p>No movies found for the selected cinemas.</p>";
+        return;
+      }
+
+      filteredMovies.forEach(movie => {
+        const poster = movie.altMovieContent?.[0]?.artwork || movie.md_thumbnail_url || 'https://via.placeholder.com/220x320?text=No+Image';
+
+        let showTime = movie.show_actual_time || movie.original_release_date || "";
+        if (showTime) {
+          const dt = new Date(showTime);
+          if (!isNaN(dt)) {
+            const hours = dt.getHours().toString().padStart(2, '0');
+            const minutes = dt.getMinutes().toString().padStart(2, '0');
+            showTime = `${hours}:${minutes}`;
+          }
+        }
+
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        card.innerHTML = `
+          <img class="poster" src="${poster}" alt="${movie.movie_title}" loading="lazy" />
+          <div class="info">
+            <div class="title">${movie.movie_title}</div>
+            <div class="showtimes">Show Time: ${showTime}</div>
+          </div>
+        `;
+
+        movieGrid.appendChild(card);
+      });
+    } catch (error) {
+      document.getElementById('movieGrid').innerHTML = `<p style="color:#f00;">Failed to load movie data.</p>`;
+      console.error('Load movies error:', error);
+    }
+  }
+
+  loadMovies();
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Now Showing | City Code: 29790</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #111;
+      color: #fff;
+    }
+    .header {
+      background: #1a1a1a;
+      padding: 20px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      color: #FFD700;
+      user-select: none;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      padding: 30px;
+    }
+    .card {
+      background: #1e1e1e;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.1);
+      transition: transform 0.3s ease;
+      cursor: default;
+    }
+    .card:hover {
+      transform: scale(1.05);
+    }
+    .poster {
+      width: 100%;
+      height: 320px;
+      object-fit: cover;
+      background: #333;
+      display: block;
+    }
+    .info {
+      padding: 12px 15px;
+      text-align: center;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #00eaff;
+      text-shadow: 0 0 8px #00eaffaa;
+    }
+    .showtimes {
+      font-size: 14px;
+      color: #ccc;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">Now Showing | City Code: 29790</div>
+  <div class="grid" id="movieGrid">Loading movies...</div>
+
+  <script>
+    const apiUrl = "https://web-api.qfxcinemas.com/api/cinema/admin/now-showing-confirmed-list?city_id=29805";
+
+    async function loadMovies() {
+      try {
+        const res = await fetch(apiUrl);
+        const json = await res.json();
+
+        if (!json.status || !json.Records || !Array.isArray(json.Records.data)) {
+          throw new Error("Unexpected API response structure");
+        }
+
+        const movies = json.Records.data;
+        const movieGrid = document.getElementById('movieGrid');
+        movieGrid.innerHTML = '';
+
+        if (movies.length === 0) {
+          movieGrid.innerHTML = "<p>No movies found for today.</p>";
+          return;
+        }
+
+        movies.forEach(movie => {
+          // Use artwork from altMovieContent if available, else fallback
+          const poster = movie.altMovieContent?.[0]?.artwork || movie.md_thumbnail_url || 'https://via.placeholder.com/220x320?text=No+Image';
+
+          // Show actual time or original release date as showtimes
+          // Usually API has show_actual_time, but sometimes might need formatting
+          let showTime = movie.show_actual_time || movie.original_release_date || "";
+
+          // Format show time nicely (YYYY-MM-DD HH:mm:ss) => HH:mm
+          if (showTime) {
+            const dt = new Date(showTime);
+            if (!isNaN(dt)) {
+              const hours = dt.getHours().toString().padStart(2, '0');
+              const minutes = dt.getMinutes().toString().padStart(2, '0');
+              showTime = `${hours}:${minutes}`;
+            }
+          }
+
+          const card = document.createElement('div');
+          card.className = 'card';
+
+          card.innerHTML = `
+            <img class="poster" src="${poster}" alt="${movie.movie_title}" loading="lazy" />
+            <div class="info">
+              <div class="title">${movie.movie_title}</div>
+              <div class="showtimes">Show Time: ${showTime}</div>
+            </div>
+          `;
+
+          movieGrid.appendChild(card);
+        });
+      } catch (error) {
+        document.getElementById('movieGrid').innerHTML = `<p style="color:#f00;">Failed to load movie data.</p>`;
+        console.error('Load movies error:', error);
+      }
+    }
+
+    loadMovies();
+  </script>
+
+</body>
+</html>

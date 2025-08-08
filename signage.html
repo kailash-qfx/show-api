@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QFX Now Showing</title>
+
+  <!-- jQuery via CDN -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <style>
+    body {
+      background-color: #000;
+      color: white;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .movie-section {
+      margin: 20px 0;
+      padding: 10px;
+    }
+
+    .section-title {
+      font-size: 28px;
+      margin-bottom: 10px;
+      text-align: center;
+      color: white;
+    }
+
+    .movie-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .movie-card {
+      width: 180px;
+      background: #1c1c1c;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 0 8px rgba(255,255,255,0.2);
+    }
+
+    .movie-poster {
+      width: 100%;
+      border-radius: 8px;
+      height: 250px;
+      object-fit: cover;
+    }
+
+    .movie-title {
+      margin-top: 8px;
+      font-size: 16px;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="portrait-display" style="display:none;">
+    <div id="portrait-data"></div>
+  </div>
+
+  <div id="horizontal-display" style="display:none;">
+    <div id="horizontal-data"></div>
+  </div>
+
+  <script>
+    const checkDisplaySize = 1100;
+
+    const nowShowingAPI = "https://web-api.qfxcinemas.com/api/cinema/admin/now-showing-confirmed-list/";
+    const upcomingAPI = "https://web-api.qfxcinemas.com/api/cinema/admin/upcoming-show-list?limit=1000&currentPage=1&rtk=true";
+
+    function getPoster(movie) {
+      const fallback = "https://via.placeholder.com/180x250?text=No+Poster";
+      try {
+        return movie.altMovieContent?.[0]?.artwork || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function renderMovies(movies, targetDiv, title) {
+      let html = `<div class="movie-section"><h2 class="section-title">${title}</h2><div class="movie-list">`;
+      movies.forEach(movie => {
+        const poster = getPoster(movie);
+        html += `
+          <div class="movie-card">
+            <img src="${poster}" class="movie-poster" />
+            <div class="movie-title">${movie.movie_title}</div>
+          </div>
+        `;
+      });
+      html += '</div></div>';
+      $(targetDiv).append(html);
+    }
+
+    function loadMovieData() {
+      $.getJSON(nowShowingAPI, function (res) {
+        const nowShowing = res.Records?.data || [];
+        renderMovies(nowShowing, '#portrait-data', 'Now Showing');
+        renderMovies(nowShowing, '#horizontal-data', 'Now Showing');
+      });
+
+      $.getJSON(upcomingAPI, function (res) {
+        const upcoming = res.data || [];
+        renderMovies(upcoming, '#portrait-data', 'Upcoming Movies');
+        renderMovies(upcoming, '#horizontal-data', 'Upcoming Movies');
+      });
+    }
+
+    $(document).ready(function () {
+      if (window.innerWidth > checkDisplaySize) {
+        $('#horizontal-display').show();
+      } else {
+        $('#portrait-display').show();
+      }
+
+      loadMovieData();
+    });
+  </script>
+</body>
+</html>
